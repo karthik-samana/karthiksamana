@@ -4,6 +4,5 @@ TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
 RESEND_API_KEY=
 # "true" logs messages instead of emailing them.
 CONTACT_DRY_RUN=true
-# Optional phone notifications (leave blank to disable).
-NTFY_TOPIC=
+# Optional: each message becomes a Todoist task (leave blank to disable).
 TODOIST_API_TOKEN=

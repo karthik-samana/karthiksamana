@@ -1,65 +1,62 @@
 # Karthik Samana — portfolio
 
 A single-page portfolio built with Next.js (App Router, static export), TypeScript, Tailwind CSS v4, Motion, GSAP and
-Lenis. Hosted on Cloudflare Workers: static files from `out/`, plus one Worker route, `/api/contact`, which sends contact
-form messages through Resend and checks for spam with Cloudflare Turnstile.
+Lenis.
+
+**Live:** https://karthiksamana.is-a.dev (once the is-a.dev PR is merged) and https://karthiksamana.pages.dev
+
+## How it's hosted
+
+- **Cloudflare Pages** project `karthiksamana` serves the static site from `out/`.
+- `functions/api/[[path]].ts` forwards `/api/*` over a service binding (`API`) to the **Worker**
+  `karthik-samana-portfolio` (`worker/index.ts`), which holds the contact logic and all secrets. The Worker has no public
+  URL (`workers_dev: false`).
+- **karthiksamana.is-a.dev** is a free subdomain from [is-a.dev](https://is-a.dev): `domains/karthiksamana.json` in
+  is-a-dev/register CNAMEs it to `karthiksamana.pages.dev`, and the domain is attached to the Pages project through the
+  API (is-a.dev is on the Public Suffix List, so the dashboard can't add it).
 
 ## Run
 
 ```bash
 npm install
-npm run dev        # UI only, http://localhost:3000 (the contact form needs the Worker, see preview)
-npm run preview    # static build + Worker on the Cloudflare runtime, http://localhost:8787
-npm run typecheck  # site and Worker
+npm run dev        # UI only, http://localhost:3000
+npm run dev:api    # terminal 1: the contact Worker locally (reads .dev.vars)
+npm run preview    # terminal 2: static build on Pages locally, bound to the local Worker
+npm run typecheck  # site, Worker and Pages Function
 ```
 
-For `preview`, copy `.dev.vars.example` to `.dev.vars`. It uses Cloudflare's always-pass Turnstile test keys and
-`CONTACT_DRY_RUN=true`, so messages are logged in the terminal instead of emailed.
+For local API testing, copy `.dev.vars.example` to `.dev.vars`. It uses Cloudflare's always-pass Turnstile test secret
+and `CONTACT_DRY_RUN=true`, so messages are logged instead of emailed. Build without `.env.production.local` so the site
+uses the matching test site key.
 
 ## Receiving messages
 
-Live at **https://karthik-samana-portfolio.skar2k23.workers.dev**. Each form message:
+Each form message arrives by email at `CONTACT_TO_EMAIL` (`skar2k23@gmail.com`, the Resend account owner; Resend's
+shared `onboarding@resend.dev` sender can only deliver there until a domain you own is verified in Resend), with
+Reply-To set to the visitor. Phone alerts come from the Gmail iPhone app's notifications for that inbox.
 
-- arrives by email at `CONTACT_TO_EMAIL` (`skar2k23@gmail.com`, the Resend account owner; Resend's shared
-  `onboarding@resend.dev` sender can only deliver there until a custom domain is verified in Resend), with Reply-To set to
-  the visitor;
-- pushes a notification to the **ntfy** iPhone app (secret `NTFY_TOPIC`; the topic is kept in the gitignored
-  `.ntfy-topic.local`);
-- optionally becomes a Todoist task due today, if you set `npx wrangler secret put TODOIST_API_TOKEN`.
+Optionally, each message also becomes a Todoist task due today: `npx wrangler secret put TODOIST_API_TOKEN`. This is
+best-effort and never blocks the email. (ntfy.sh was tried and dropped: it rate-limits requests from Cloudflare Workers'
+shared IPs with HTTP 429, even with an account token.)
 
-Notifications are best-effort and never block the email. To watch requests live: `npx wrangler tail`.
+Live logs: `npx wrangler tail karthik-samana-portfolio`.
 
-## Deploy to Cloudflare
+## Deploy
 
 Source: [github.com/karthik-samana/karthiksamana](https://github.com/karthik-samana/karthiksamana). Cloudflare account:
-**skar2k23@gmail.com** (sign in with this when `wrangler login` opens the browser). Commits use
-`karthiksamana@gmail.com`, set in this repo's local git config.
+**skar2k23@gmail.com**. Commits use `karthiksamana@gmail.com`, set in this repo's local git config.
 
-1. **Resend:** sign up at resend.com **with karthiksamana@gmail.com** and create an API key. Without your own domain,
-   Resend's `onboarding@resend.dev` sender can only deliver to the address you signed up with, which is all this form
-   needs.
-2. **Turnstile:** in the Cloudflare dashboard, go to Turnstile and add a widget. Add `localhost` and your
-   `*.workers.dev` hostname (and any custom domain later). Copy the site key and secret key.
-3. Create `.env.production.local` (see `.env.example`):
-   ```
-   NEXT_PUBLIC_TURNSTILE_SITE_KEY=<site key>
-   NEXT_PUBLIC_SITE_URL=https://karthik-samana-portfolio.<your-subdomain>.workers.dev
-   ```
-4. Log in and add the secrets once:
-   ```bash
-   npx wrangler login
-   npx wrangler secret put RESEND_API_KEY
-   npx wrangler secret put TURNSTILE_SECRET_KEY
-   ```
-5. `npm run deploy`. Logs are visible under Workers > karthik-samana-portfolio > Logs.
+```bash
+npm run deploy      # build the site and deploy it to Pages
+npm run deploy:api  # deploy the contact Worker (only when worker/ or wrangler.jsonc changes)
+```
 
-**Or deploy on every push:** in the dashboard, open Workers & Pages > karthik-samana-portfolio > Settings > Builds and
-connect the GitHub repo. Set the build command to `npm run build`, the deploy command to `npx wrangler deploy`, and add
-`NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `NEXT_PUBLIC_SITE_URL` as build variables. The two secrets from step 4 stay as
-they are.
+`.env.production.local` (gitignored, see `.env.example`) holds the public Turnstile site key and
+`NEXT_PUBLIC_SITE_URL=https://karthiksamana.is-a.dev`. The Turnstile widget allows `karthiksamana.is-a.dev`,
+`karthiksamana.pages.dev` and `localhost`. Worker secrets: `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, and optionally
+`TODOIST_API_TOKEN` (set with `npx wrangler secret put <NAME>`).
 
-The recipient and sender addresses are plain vars in `wrangler.jsonc`. With a custom domain later, verify it in Resend
-and change `CONTACT_FROM_EMAIL` to something like `Portfolio <hello@yourdomain.com>`.
+The recipient and sender addresses are plain vars in `wrangler.jsonc`.
 
 ## Contact API
 
@@ -73,8 +70,9 @@ form and the Worker.
 - `src/content/site.ts` — all copy and data (profile, status board, experience, projects, skills). Edit content here only.
 - `src/components/sections/` — Hero, About, Experience, Projects, Skills, Contact.
 - `src/components/ui/` — reusable pieces: `SplitFlap`, `TiltCard`, `CopyEmail`, `LocalTime`, `ContactForm`.
-- `worker/index.ts` — the Cloudflare Worker (contact API, falls through to static assets).
-- `wrangler.jsonc` — Worker and static assets config. `public/_headers` sets security and caching headers.
+- `worker/index.ts` — the contact API Worker (Resend email, optional Todoist task).
+- `functions/api/[[path]].ts` — Pages Function that forwards `/api/*` to the Worker.
+- `wrangler.jsonc` — Worker config. `public/_headers` sets security and caching headers on Pages.
 - `src/components/artifacts/` — the custom visual for each project, keyed by project id in `Projects.tsx`.
 - `src/app/globals.css` — design tokens (`@theme`) and the split-flap styles.
 - `public/karthik-samana-resume.pdf` — the downloadable résumé linked from Contact.

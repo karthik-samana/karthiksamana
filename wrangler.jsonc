@@ -1,14 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // API-only Worker. The site is served by the Cloudflare Pages project "karthiksamana", whose
+  // functions/api/[[path]].ts forwards /api/* here through a service binding.
   "name": "karthik-samana-portfolio",
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./out",
-    "binding": "ASSETS",
-    "not_found_handling": "404-page",
-    "run_worker_first": ["/api/*"]
-  },
+  "workers_dev": false,
+  "preview_urls": false,
   "vars": {
     "CONTACT_TO_EMAIL": "skar2k23@gmail.com",
     "CONTACT_FROM_EMAIL": "Portfolio <onboarding@resend.dev>"

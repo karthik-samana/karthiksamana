@@ -5,9 +5,11 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "preview": "next build && wrangler dev",
-    "deploy": "next build && wrangler deploy",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p worker"
+    "preview": "next build && wrangler pages dev out --service API=karthik-samana-portfolio",
+    "dev:api": "wrangler dev",
+    "deploy": "next build && wrangler pages deploy out --project-name karthiksamana --branch main --commit-dirty=true",
+    "deploy:api": "wrangler deploy",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker && tsc --noEmit -p functions"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "^5.3.1",
