@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "karthik-samana-portfolio",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    "CONTACT_TO_EMAIL": "karthiksamana@gmail.com",
+    "CONTACT_FROM_EMAIL": "Portfolio <onboarding@resend.dev>"
+  },
+  "observability": { "enabled": true }
+}

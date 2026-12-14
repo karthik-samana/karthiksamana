@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+*.tsbuildinfo
+next-env.d.ts
+.env*.local
+.dev.vars
+.wrangler
+# Original résumé; the published copy lives in public/
+/Karthik_Samana_Resume_v11.pdf
+# Local AI design-skill tooling
+.claude/
