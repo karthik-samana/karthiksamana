@@ -5,6 +5,7 @@ out
 next-env.d.ts
 .env*.local
 .dev.vars
+.ntfy-topic.local
 .wrangler
 # Original résumé; the published copy lives in public/
 /Karthik_Samana_Resume_v11.pdf

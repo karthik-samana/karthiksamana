@@ -8,6 +8,60 @@ interface Env {
   TURNSTILE_SECRET_KEY?: string;
   /** "true" skips the Resend call and logs instead. For local testing only. */
   CONTACT_DRY_RUN?: string;
+  /** Optional ntfy.sh topic for phone push notifications. Treat it like a password. */
+  NTFY_TOPIC?: string;
+  /** Optional Todoist API token; each message becomes a task due today. */
+  TODOIST_API_TOKEN?: string;
+}
+
+type Message = { name: string; email: string; message: string };
+
+const preview = (text: string, max: number) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
+// Best-effort phone notifications. Failures are logged and never affect the visitor's response.
+async function notifyPhone(env: Env, msg: Message): Promise<void> {
+  const jobs: Promise<unknown>[] = [];
+  const replyLink = `mailto:${msg.email}?subject=${encodeURIComponent("Re: your message on my portfolio")}`;
+
+  if (env.NTFY_TOPIC) {
+    jobs.push(
+      fetch("https://ntfy.sh/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: env.NTFY_TOPIC,
+          title: `Portfolio message from ${msg.name}`,
+          message: `${preview(msg.message, 400)}\n\n${msg.email}`,
+          tags: ["envelope"],
+          priority: 4,
+          click: replyLink,
+          actions: [{ action: "view", label: "Reply by email", url: replyLink, clear: true }],
+        }),
+      }).then((r) => {
+        if (!r.ok) throw new Error(`ntfy ${r.status}`);
+      }),
+    );
+  }
+
+  if (env.TODOIST_API_TOKEN) {
+    jobs.push(
+      fetch("https://api.todoist.com/api/v1/tasks", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.TODOIST_API_TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content: `Reply to ${msg.name} (portfolio)`,
+          description: `${msg.email}\n\n${preview(msg.message, 1500)}`,
+          due_string: "today",
+          priority: 4,
+        }),
+      }).then((r) => {
+        if (!r.ok) throw new Error(`todoist ${r.status}`);
+      }),
+    );
+  }
+
+  const results = await Promise.allSettled(jobs);
+  for (const r of results) if (r.status === "rejected") console.error("Notification failed", String(r.reason));
 }
 
 const MAX_BODY_BYTES = 16_000;
@@ -34,7 +88,7 @@ async function verifyTurnstile(token: string, secret: string, ip: string | null)
   return outcome.success === true;
 }
 
-async function handleContact(request: Request, env: Env): Promise<Response> {
+async function handleContact(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   if (request.method !== "POST") return json({ error: "Send the form with POST." }, 405, { Allow: "POST" });
 
   const origin = request.headers.get("Origin");
@@ -73,6 +127,8 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
     return json({ error: "The spam check did not pass. Reload the page and try again." }, 403);
   }
 
+  ctx.waitUntil(notifyPhone(env, input));
+
   if (env.CONTACT_DRY_RUN === "true") {
     console.log("[dry run] contact message", { from: input.email, name: input.name, length: input.message.length });
     return json({ ok: true });
@@ -104,9 +160,9 @@ async function handleContact(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
-    if (pathname === "/api/contact") return handleContact(request, env);
+    if (pathname === "/api/contact") return handleContact(request, env, ctx);
     if (pathname.startsWith("/api/")) return json({ error: "Not found." }, 404);
     return env.ASSETS.fetch(request);
   },

@@ -16,6 +16,19 @@ npm run typecheck  # site and Worker
 For `preview`, copy `.dev.vars.example` to `.dev.vars`. It uses Cloudflare's always-pass Turnstile test keys and
 `CONTACT_DRY_RUN=true`, so messages are logged in the terminal instead of emailed.
 
+## Receiving messages
+
+Live at **https://karthik-samana-portfolio.skar2k23.workers.dev**. Each form message:
+
+- arrives by email at `CONTACT_TO_EMAIL` (`skar2k23@gmail.com`, the Resend account owner; Resend's shared
+  `onboarding@resend.dev` sender can only deliver there until a custom domain is verified in Resend), with Reply-To set to
+  the visitor;
+- pushes a notification to the **ntfy** iPhone app (secret `NTFY_TOPIC`; the topic is kept in the gitignored
+  `.ntfy-topic.local`);
+- optionally becomes a Todoist task due today, if you set `npx wrangler secret put TODOIST_API_TOKEN`.
+
+Notifications are best-effort and never block the email. To watch requests live: `npx wrangler tail`.
+
 ## Deploy to Cloudflare
 
 Source: [github.com/karthik-samana/karthiksamana](https://github.com/karthik-samana/karthiksamana). Cloudflare account:
