@@ -1,51 +1,9 @@
 {
-	"version": "2.0.0",
-	"tasks": [
-		{
-			"label": "dev",
-			"type": "shell",
-			"command": "npm run dev",
-			"isBackground": true,
-			"problemMatcher": []
-		},
-		{
-			"label": "preview",
-			"type": "shell",
-			"command": "npm run preview",
-			"isBackground": true,
-			"problemMatcher": []
-		},
-		{
-			"label": "deploy",
-			"type": "shell",
-			"command": "npm run deploy",
-			"problemMatcher": []
-		},
-		{
-			"label": "typecheck",
-			"type": "shell",
-			"command": "npm run typecheck",
-			"problemMatcher": [
-				"$tsc"
-			]
-		},
-		{
-			"label": "probe-git",
-			"type": "shell",
-			"command": "Get-Command git -ErrorAction SilentlyContinue | Select-Object Source; Get-ChildItem 'C:\\msys64\\usr\\bin\\git.exe','C:\\Program Files\\Git\\cmd\\git.exe',\"$env:LOCALAPPDATA\\Programs\\Git\\cmd\\git.exe\",\"$env:LOCALAPPDATA\\GitHubDesktop\" -ErrorAction SilentlyContinue | Select-Object FullName; Get-Command winget,gh -ErrorAction SilentlyContinue | Select-Object Source",
-			"isBackground": false
-		},
-		{
-			"label": "git-init",
-			"type": "shell",
-			"command": "npm run typecheck; if ($LASTEXITCODE -ne 0) { exit 1 }; npx next build 2>&1 | Select-Object -Last 3; $g='C:\\Program Files\\Git\\cmd\\git.exe'; & $g init -b main | Out-Null; & $g config user.name 'Karthik Samana'; & $g config user.email 'karthiksamana@gmail.com'; & $g remote remove origin 2>$null; & $g remote add origin https://github.com/karthik-samana/karthiksamana.git; & $g add -A; Write-Output '--- identity'; & $g config user.email; Write-Output '--- staged (filtered)'; & $g diff --cached --name-only | Where-Object { $_ -notlike '.claude/*' }; Write-Output ('--- .claude files: ' + (& $g diff --cached --name-only | Where-Object { $_ -like '.claude/*' }).Count); Write-Output '--- secret check'; & $g diff --cached --name-only | Select-String -Pattern '\\.dev\\.vars$|\\.env\\.|node_modules|^out/|\\.next/|Resume_v11'",
-			"isBackground": false
-		},
-		{
-			"label": "git-commit-push",
-			"type": "shell",
-			"command": "$g='C:\\Program Files\\Git\\cmd\\git.exe'; & $g rm -r -q --cached . ; & $g add -A 2>$null; Write-Output ('files: ' + (& $g diff --cached --name-only).Count); & $g -c core.safecrlf=false commit -q -m 'Portfolio site: Next.js static export with Cloudflare Worker contact form' -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'; & $g log -1 --format='%h %an <%ae> | %s'; & $g push -u origin main 2>&1",
-			"isBackground": false
-		}
-	]
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "dev", "type": "shell", "command": "npm run dev", "isBackground": true, "problemMatcher": [] },
+    { "label": "preview", "type": "shell", "command": "npm run preview", "isBackground": true, "problemMatcher": [] },
+    { "label": "deploy", "type": "shell", "command": "npm run deploy", "problemMatcher": [] },
+    { "label": "typecheck", "type": "shell", "command": "npm run typecheck", "problemMatcher": ["$tsc"] }
+  ]
 }
